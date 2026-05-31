@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H2-Grid 南科裝卸貨區 AQI 與勞工呼吸道健康儀表板</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 圖標庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js 圖表庫 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        techdark: '#070C19',
+                        techpanel: '#111A30',
+                        techborder: '#1F2D4D',
+                        h2green: '#00E676',
+                        h2blue: '#00B0FF',
+                        alertorange: '#FF9100',
+                        alertred: '#FF1744'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 科技感發光陰影效果 */
+        .glow-red {
+            box-shadow: 0 0 20px rgba(255, 23, 68, 0.4);
+        }
+        .glow-green {
+            box-shadow: 0 0 20px rgba(0, 230, 118, 0.4);
+        }
+        .glow-panel {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+        /* 滾動條樣式優化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070C19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1F2D4D;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00B0FF;
+        }
+        /* 柴油引擎廢氣（DEP）煙霧粒子動畫 */
+        @keyframes smokeFloat {
+            0% {
+                transform: translate(0, 0) scale(1) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.2;
+            }
+            100% {
+                transform: translate(120px, -80px) scale(2.5) rotate(180deg);
+                opacity: 0;
+            }
+        }
+        .smoke-particle {
+            animation: smokeFloat 5s infinite linear;
+        }
+        /* 綠氣流健康粒子動畫 */
+        @keyframes healthyFlow {
+            0% {
+                transform: translate(-50px, 20px) scale(0.8);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.7;
+            }
+            80% {
+                opacity: 0.7;
+            }
+            100% {
+                transform: translate(180px, -20px) scale(1.2);
+                opacity: 0;
+            }
+        }
+        .healthy-particle {
+            animation: healthyFlow 4s infinite ease-in-out;
+        }
+        /* 模擬吹氣肺部動畫 */
+        @keyframes lungPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .lung-active {
+            animation: lungPulse 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-techdark text-slate-100 min-h-screen font-sans flex flex-col overflow-x-hidden">
+
+    <!-- 頂部導航欄 (Header) -->
+    <header class="bg-techpanel border-b border-techborder py-4 px-6 flex flex-wrap justify-between items-center shadow-lg sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="bg-alertred text-slate-100 p-2.5 rounded-xl font-black text-xl flex items-center justify-center glow-red" id="header-logo-container">
+                <i class="fa-solid fa-lungs-virus" id="header-logo"></i>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-alertred via-alertorange to-h2green" id="app-title">
+                    H2-Grid 智慧健康與職安調度系統
+                </h1>
+                <p class="text-xs text-slate-400">分頁三：【南科裝卸貨區 AQI 與勞工呼吸道健康儀表板】（護理與預防醫學核心）</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4 mt-4 sm:mt-0">
+            <span class="text-xs bg-techborder text-slate-300 py-1.5 px-3 rounded-full border border-slate-500 font-bold">
+                <i class="fa-solid fa-user-shield text-h2blue mr-1.5"></i> 職安護理健康監測
+            </span>
+            <div class="flex items-center space-x-2 text-sm text-slate-300">
+                <span class="w-2.5 h-2.5 bg-alertred rounded-full animate-ping" id="status-indicator"></span>
+                <span class="font-mono">當前狀態：<span id="system-status-text" class="text-alertred font-bold">高危害風險</span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 (Main Content) -->
+    <main class="flex-grow p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-7xl w-full mx-auto">
+        
+        <!-- 左側：環境監測與裝卸碼頭煙霧實景模擬 (7/12 cols) -->
+        <section class="lg:col-span-7 bg-techpanel rounded-2xl border border-techborder p-4 md:p-6 flex flex-col justify-between glow-panel">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold flex items-center space-x-2 text-h2blue">
+                        <i class="fa-solid fa-smog"></i>
+                        <span>裝卸碼頭空氣微粒與尾氣排放實景模擬</span>
+                    </h2>
+                    <span class="text-xs text-slate-400">滑動下方滑桿可調配綠氫替代率</span>
+                </div>
+
+                <!-- 實景模擬 SVG 窗口 -->
+                <div class="bg-black/80 rounded-xl border border-techborder p-4 relative overflow-hidden h-[260px] flex items-center justify-center">
+                    
+                    <!-- 碼頭靜態背景繪製 -->
+                    <svg viewBox="0 0 400 200" class="w-full h-full absolute inset-0 opacity-40">
+                        <!-- 裝卸貨月台與貨櫃 -->
+                        <rect x="20" y="120" width="120" height="60" fill="#2d3748" stroke="#4a5568" stroke-width="2" />
+                        <rect x="30" y="70" width="45" height="50" fill="#1a202c" stroke="#2d3748" stroke-width="1.5" />
+                        <rect x="85" y="70" width="45" height="50" fill="#2c3e50" stroke="#34495e" stroke-width="1.5" />
+                        <!-- 物流車示意輪廓 -->
+                        <rect x="200" y="110" width="120" height="50" rx="3" fill="#4a5568" />
+                        <rect x="320" y="125" width="30" height="35" rx="2" fill="#718096" />
+                        <circle cx="230" cy="165" r="12" fill="#1a202c" />
+                        <circle cx="290" cy="165" r="12" fill="#1a202c" />
+                        <!-- 排氣管位置 -->
+                        <circle id="exhaust-point" cx="195" cy="155" r="4" fill="#a0aec0" opacity="0.8"/>
+                    </svg>
+
+                    <!-- 動態柴油碳煙粒子（DEP）- 根據替代率動態增減數量與顏色 -->
+                    <div id="smoke-container" class="absolute inset-0 pointer-events-none">
+                        <!-- 藉由 JS 動態生成粒子 -->
+                    </div>
+
+                    <!-- 綠氫清潔氣流粒子 -->
+                    <div id="healthy-container" class="absolute inset-0 pointer-events-none">
+                        <!-- 藉由 JS 動態生成粒子 -->
+                    </div>
+
+                    <!-- 碼頭實時標籤 overlay -->
+                    <div class="absolute top-4 left-4 bg-techpanel/90 border border-techborder p-2.5 rounded-lg flex flex-col space-y-1">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">實測位置：南科半導體物流碼頭</span>
+                        <span class="text-sm font-black font-mono flex items-center" id="live-aqi-label">
+                            <span class="w-2 h-2 rounded-full bg-alertred mr-2 animate-ping" id="aqi-ping"></span>
+                            AQI: <span id="dock-aqi-val" class="ml-1 text-alertred">148</span> (<span id="dock-aqi-desc" class="text-alertred">敏感群體不健康</span>)
+                        </span>
+                    </div>
+
+                    <!-- 職安護理警示 -->
+                    <div class="absolute bottom-4 right-4 bg-black/60 border border-techborder py-1 px-3 rounded-md text-xs" id="health-warning-card">
+                        <span class="text-alertred font-bold animate-pulse"><i class="fa-solid fa-mask-face mr-1"></i> 護理評估：建議配戴 N95 口罩</span>
+                    </div>
+                </div>
+
+                <!-- 核心控制區：動態調配滑桿 (Slider) -->
+                <div class="mt-6 bg-techdark border border-techborder p-4 rounded-xl space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-bold text-slate-200">南科 B2B 運具：綠氫化替代率</span>
+                        <span class="text-xl font-black text-h2blue font-mono" id="slider-val">0 %</span>
+                    </div>
+                    <input type="range" id="hydrogen-slider" min="0" max="100" value="0" class="w-full h-2.5 bg-techpanel rounded-lg appearance-none cursor-pointer accent-h2blue">
+                    <div class="flex justify-between text-[10px] text-slate-400 font-bold">
+                        <span>傳統柴油運具 (100% 排放)</span>
+                        <span class="text-h2green">全綠氫物流共享 (相對零排放)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 環境監測指標三聯卡 -->
+            <div class="grid grid-cols-3 gap-4 mt-6">
+                <!-- PM2.5 濃度 -->
+                <div class="bg-techdark border border-techborder p-3 rounded-xl flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-bold">PM2.5 懸浮微粒</span>
+                    <div class="flex items-baseline space-x-1 mt-2">
+                        <span id="val-pm25" class="text-2xl font-black text-alertred font-mono">58.4</span>
+                        <span class="text-xs text-slate-400">μg/m³</span>
+                    </div>
+                    <span class="text-[10px] text-slate-500 mt-1" id="pm25-standard">WHO 標準：5 μg/m³ (超標 11 倍)</span>
+                </div>
+
+                <!-- NOx 濃度 -->
+                <div class="bg-techdark border border-techborder p-3 rounded-xl flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-bold">NOx 氮氧化物</span>
+                    <div class="flex items-baseline space-x-1 mt-2">
+                        <span id="val-nox" class="text-2xl font-black text-alertorange font-mono">112.5</span>
+                        <span class="text-xs text-slate-400">ppb</span>
+                    </div>
+                    <span class="text-[10px] text-slate-500 mt-1">柴油引擎主要燃燒廢氣</span>
+                </div>
+
+                <!-- 職場呼吸道罹病相對風險 -->
+                <div class="bg-techdark border border-techborder p-3 rounded-xl flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-bold">勞工呼吸道相對風險</span>
+                    <div class="flex items-baseline space-x-1 mt-2">
+                        <span id="val-risk" class="text-2xl font-black text-alertred font-mono">3.2</span>
+                        <span class="text-xs text-slate-400">倍</span>
+                    </div>
+                    <span class="text-[10px] text-slate-500 mt-1" id="risk-desc">氣喘及 COPD 誘發風險顯著</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右側：護專職安與預防醫學介入區 (5/12 cols) -->
+        <section class="lg:col-span-5 flex flex-col space-y-6">
+            
+            <!-- 區塊一：護理肺功能動態篩檢模擬器 (SPIROMETER SIMULATOR) -->
+            <div class="bg-techpanel rounded-2xl border border-techborder p-5 shadow-lg glow-panel flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-h2blue tracking-wider uppercase mb-3 flex items-center space-x-2">
+                        <i class="fa-solid fa-lungs"></i>
+                        <span>職安護理：現場員工肺功能（PFT）動態篩檢</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">引導評審進行肺功能模擬吹氣測試，評估柴油碳煙對呼吸功能的即時生理危害。</p>
+
+                    <!-- 肺部模擬動畫區域 -->
+                    <div class="bg-techdark border border-techborder p-4 rounded-xl flex items-center justify-between relative">
+                        <div class="w-1/3 flex justify-center">
+                            <i id="lung-icon" class="fa-solid fa-lungs text-alertred text-5xl transition-all duration-300"></i>
+                        </div>
+                        <div class="w-2/3 space-y-1.5 pl-3">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span>員工肺活量 (FVC) 測試中</span>
+                                <span id="pft-percent" class="font-mono text-alertred">待檢測</span>
+                            </div>
+                            <div class="w-full bg-techpanel h-3 rounded-full overflow-hidden border border-slate-700">
+                                <div id="pft-bar" class="bg-alertred h-full w-0 transition-all duration-100"></div>
+                            </div>
+                            <div class="text-[10px] text-slate-400 flex justify-between">
+                                <span>呼氣流量峰值 (PEF) 預期率</span>
+                                <span id="pef-status-val" class="font-bold text-alertred">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 grid grid-cols-1 gap-2">
+                    <button id="btn-pft" onclick="runLungTest()" class="bg-gradient-to-r from-alertred to-alertorange hover:from-h2blue hover:to-h2green text-slate-100 font-bold py-2.5 rounded-xl text-xs md:text-sm tracking-wider flex items-center justify-center space-x-2 shadow-md transition-all duration-300">
+                        <i class="fa-solid fa-wind animate-pulse"></i>
+                        <span>啟動呼氣流量肺功能檢測 (模擬)</span>
+                    </button>
+                    <div id="pft-result-text" class="text-center text-xs font-bold text-slate-400 h-8 flex items-center justify-center px-2 mt-1">
+                        請點擊按鈕進行篩檢
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊二：勞工肺功能長期衰退預測曲線圖 (Chart.js) -->
+            <div class="bg-techpanel rounded-2xl border border-techborder p-5 shadow-lg flex-grow flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-h2green tracking-wider uppercase mb-3 flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>裝卸區勞工第一秒用力呼氣容積 (FEV1) 長期預估趨勢</span>
+                    </h3>
+                    
+                    <div class="h-[180px] w-full flex items-center justify-center">
+                        <canvas id="lungChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 職安護理衛教指南 & 醫學證據 -->
+                <div class="mt-4 border-t border-techborder pt-4">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-widest"><i class="fa-solid fa-book-medical mr-1"></i> 預防醫學與職安護理衛教</span>
+                        <span class="text-[10px] text-h2green">醫學文獻實證</span>
+                    </div>
+                    <div id="nursing-guide" class="bg-techdark border border-techborder p-3 rounded-lg text-xs space-y-2 text-slate-300">
+                        <div class="flex items-start space-x-1.5" id="guide-item-1">
+                            <i class="fa-solid fa-triangle-exclamation text-alertred mt-0.5"></i>
+                            <p><strong>DEP（柴油廢氣粒子）危害：</strong>內含的一級致癌物會直接穿過肺泡進入微血管，誘發全身性慢性發炎反應。</p>
+                        </div>
+                        <div class="flex items-start space-x-1.5" id="guide-item-2">
+                            <i class="fa-solid fa-clipboard-check text-alertorange mt-0.5"></i>
+                            <p id="guide-action"><strong>當前職安介入：</strong>每半年需對碼頭物流員工進行強制肺功能檢測（PEF/FEV1），異常者立即調離高污染崗位。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 底部說明文字與版權 -->
+    <footer class="bg-techpanel border-t border-techborder py-4 px-6 mt-6 text-center text-xs text-slate-400">
+        <p>本作品參與【臺灣能永續實作創意競賽】 ｜ 大專淨零創新企劃組（模擬實證輔助介面）</p>
+        <p class="mt-1 text-slate-500 font-bold">© 115年度 台灣淨零團隊. All Rights Reserved. ｜ 遵守競賽辦法：已全面隱匿所有學校與個人識別資訊</p>
+    </footer>
+
+    <!-- JS 互動與動畫邏輯 -->
+    <script>
+        // 初始化全域變數與 DOM 元素
+        const slider = document.getElementById('hydrogen-slider');
+        const sliderVal = document.getElementById('slider-val');
+        const dockAqiVal = document.getElementById('dock-aqi-val');
+        const dockAqiDesc = document.getElementById('dock-aqi-desc');
+        const liveAqiLabel = document.getElementById('live-aqi-label');
+        const valPm25 = document.getElementById('val-pm25');
+        const valNox = document.getElementById('val-nox');
+        const valRisk = document.getElementById('val-risk');
+        const riskDesc = document.getElementById('risk-desc');
+        const aqiPing = document.getElementById('aqi-ping');
+        const healthWarningCard = document.getElementById('health-warning-card');
+        const statusIndicator = document.getElementById('status-indicator');
+        const systemStatusText = document.getElementById('system-status-text');
+        const headerLogo = document.getElementById('header-logo');
+        const headerLogoContainer = document.getElementById('header-logo-container');
+        const appTitle = document.getElementById('app-title');
+        const pm25Standard = document.getElementById('pm25-standard');
+        const lungIcon = document.getElementById('lung-icon');
+
+        const smokeContainer = document.getElementById('smoke-container');
+        const healthyContainer = document.getElementById('healthy-container');
+
+        const btnPft = document.getElementById('btn-pft');
+        const pftPercent = document.getElementById('pft-percent');
+        const pftBar = document.getElementById('pft-bar');
+        const pefStatusVal = document.getElementById('pef-status-val');
+        const pftResultText = document.getElementById('pft-result-text');
+
+        const guideItem1 = document.getElementById('guide-item-1');
+        const guideItem2 = document.getElementById('guide-item-2');
+        const guideAction = document.getElementById('guide-action');
+
+        let lungChartInstance = null;
+        let isTestingLung = false;
+
+        // 啟動粒子排放模擬
+        function updateParticles(rate) {
+            // 清除現有粒子
+            smokeContainer.innerHTML = '';
+            healthyContainer.innerHTML = '';
+
+            // 生成柴油煙霧粒子 (與替代率成反比)
+            const smokeCount = Math.floor((100 - rate) / 5);
+            for (let i = 0; i < smokeCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'smoke-particle absolute rounded-full bg-slate-700/60 blur-[3px]';
+                // 隨機初始位置 (靠近左方排氣管位置)
+                const startX = 180 + Math.random() * 20;
+                const startY = 145 + Math.random() * 20;
+                particle.style.left = `${startX}px`;
+                particle.style.top = `${startY}px`;
+                
+                // 隨機大小
+                const size = 6 + Math.random() * 12;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+
+                // 隨機動畫延遲
+                particle.style.animationDelay = `${Math.random() * 4}s`;
+                
+                smokeContainer.appendChild(particle);
+            }
+
+            // 生成健康氧氣流粒子 (與替代率成正比)
+            const healthyCount = Math.floor(rate / 8);
+            for (let i = 0; i < healthyCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'healthy-particle absolute rounded-full bg-h2green/40 blur-[1px]';
+                // 從碼頭口飄入
+                const startX = 50 + Math.random() * 80;
+                const startY = 100 + Math.random() * 50;
+                particle.style.left = `${startX}px`;
+                particle.style.top = `${startY}px`;
+
+                const size = 4 + Math.random() * 8;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+
+                particle.style.animationDelay = `${Math.random() * 3}s`;
+
+                healthyContainer.appendChild(particle);
+            }
+        }
+
+        // 當滑桿數值變更時的計算邏輯
+        function updateDashboard(rate) {
+            // 1. 更新滑桿百分比文字
+            sliderVal.innerText = `${rate} %`;
+
+            // 2. 計算 PM2.5 (從 58.4 遞減到 4.2)
+            const pm25 = parseFloat((58.4 - (54.2 * (rate / 100))).toFixed(1));
+            valPm25.innerText = pm25;
+
+            // 3. 計算 NOx (從 112.5 遞減到 8.8)
+            const nox = parseFloat((112.5 - (103.7 * (rate / 100))).toFixed(1));
+            valNox.innerText = nox;
+
+            // 4. 計算相對疾病風險指數 (從 3.2 降到 1.0)
+            const risk = parseFloat((3.2 - (2.2 * (rate / 100))).toFixed(1));
+            valRisk.innerText = risk;
+
+            // 5. 計算 AQI
+            // 簡易 AQI 指標換算模型
+            let aqi = 148;
+            if (pm25 > 55.4) {
+                aqi = Math.round(150 + (pm25 - 55.4) * (50 / (150.4 - 55.4)));
+            } else if (pm25 > 35.4) {
+                aqi = Math.round(100 + (pm25 - 35.4) * (50 / (55.4 - 35.4)));
+            } else if (pm25 > 12.0) {
+                aqi = Math.round(50 + (pm25 - 12.0) * (50 / (35.4 - 12.0)));
+            } else {
+                aqi = Math.round(pm25 * (50 / 12.0));
+            }
+            dockAqiVal.innerText = aqi;
+
+            // 6. 依 AQI 層級動態切換色彩與警示
+            let colorHex = '#FF1744'; // 預設紅色
+            let textClass = 'text-alertred';
+            let bgClass = 'bg-alertred';
+            let glowClass = 'glow-red';
+            let desc = '不健康';
+            let warningText = '<span class="text-alertred font-bold animate-pulse"><i class="fa-solid fa-mask-face mr-1"></i> 護理評估：建議配戴 N95 口罩</span>';
+            let statusText = '高危害風險';
+            let guide1Text = '<i class="fa-solid fa-triangle-exclamation text-alertred mt-0.5"></i><p><strong>DEP（柴油廢氣粒子）危害：</strong>內含的一級致癌物會直接穿過肺泡進入微血管，誘發全身性慢性發炎反應。</p>';
+            let guide2Text = '<strong>當前職安介入：</strong>每半年需對碼頭物流員工進行強制肺功能檢測（PEF/FEV1），異常者立即調離高污染崗位。';
+
+            if (aqi <= 35) {
+                colorHex = '#00E676'; // 綠色
+                textClass = 'text-h2green';
+                bgClass = 'bg-h2green';
+                glowClass = 'glow-green';
+                desc = '優良';
+                warningText = '<span class="text-h2green font-bold"><i class="fa-solid fa-circle-check mr-1"></i> 護理評估：空氣極佳，無需防護</span>';
+                statusText = '健康全綠職場';
+                pm25Standard.innerText = '符合 WHO 嚴格標準 (5 μg/m³)';
+                pm25Standard.className = 'text-[10px] text-h2green mt-1';
+                guide1Text = '<i class="fa-solid fa-heart-pulse text-h2green mt-0.5"></i><p><strong>綠氫微電網效益：</strong>完全消除柴油顆粒，改善裝卸區細懸浮微粒，達成相對零污染。</p>';
+                guide2Text = '<strong>綠色職安對策：</strong>肺部健康環境全面建立。例行篩檢年限可放寬，降低職場缺勤率，大幅增進員工健康幸福。';
+            } else if (aqi <= 100) {
+                colorHex = '#00B0FF'; // 藍色/黃色過渡
+                textClass = 'text-h2blue';
+                bgClass = 'bg-h2blue';
+                glowClass = 'glow-blue';
+                desc = '普通';
+                warningText = '<span class="text-h2blue font-bold"><i class="fa-solid fa-circle-info mr-1"></i> 護理評估：敏感族群戶外可適度防護</span>';
+                statusText = '良好調度控制';
+                pm25Standard.innerText = '接近 WHO 標準';
+                pm25Standard.className = 'text-[10px] text-slate-400 mt-1';
+                guide1Text = '<i class="fa-solid fa-circle-info text-h2blue mt-0.5"></i><p><strong>環境改善中：</strong>氫能物流車替代率達 50% 以上，裝卸區局部空污已獲大幅控制。</p>';
+                guide2Text = '<strong>動態監測模式：</strong>持續關注敏感體質員工呼吸道狀態。';
+            } else if (aqi <= 150) {
+                colorHex = '#FF9100'; // 橘色
+                textClass = 'text-alertorange';
+                bgClass = 'bg-alertorange';
+                glowClass = 'glow-orange';
+                desc = '敏感族群不健康';
+                warningText = '<span class="text-alertorange font-bold animate-pulse"><i class="fa-solid fa-head-side-cough mr-1"></i> 護理評估：過敏與氣喘勞工加強防護</span>';
+                statusText = '中度風險監測';
+                pm25Standard.innerText = '超標 WHO 規範約 6 倍';
+                pm25Standard.className = 'text-[10px] text-alertorange mt-1';
+                guide1Text = '<i class="fa-solid fa-circle-exclamation text-alertorange mt-0.5"></i><p><strong>中度暴露警告：</strong>柴油廢氣將刺激氣道黏膜，易引發咳嗽、喉嚨乾燥及氣喘發作。</p>';
+                guide2Text = '<strong>職安預警：</strong>建議氣喘病史勞工配戴一般外科口罩，並縮短室外裝卸工作時間。';
+            } else {
+                pm25Standard.innerText = '超標 WHO 規範約 11 倍';
+                pm25Standard.className = 'text-[10px] text-alertred mt-1';
+            }
+
+            // 更新 DOM 樣式與文字
+            dockAqiDesc.innerText = desc;
+            
+            // 重置 AQI 標籤類別
+            dockAqiVal.className = `ml-1 ${textClass}`;
+            dockAqiDesc.className = textClass;
+            valPm25.className = `text-2xl font-black font-mono ${textClass}`;
+            valNox.className = `text-2xl font-black font-mono ${textClass}`;
+            valRisk.className = `text-2xl font-black font-mono ${textClass}`;
+            
+            // 重置警示燈號
+            aqiPing.className = `w-2 h-2 rounded-full ${bgClass} mr-2 animate-ping`;
+            statusIndicator.className = `w-2.5 h-2.5 ${bgClass} rounded-full animate-ping`;
+            systemStatusText.innerText = statusText;
+            systemStatusText.className = `${textClass} font-bold`;
+
+            // 更新 LOGO 容器陰影
+            headerLogoContainer.className = `text-slate-100 p-2.5 rounded-xl font-black text-xl flex items-center justify-center ${bgClass} ${glowClass}`;
+            
+            // 根據風險切換 LOGO 圖標
+            if (aqi <= 35) {
+                headerLogo.className = 'fa-solid fa-hand-holding-heart';
+            } else if (aqi <= 100) {
+                headerLogo.className = 'fa-solid fa-lungs';
+            } else {
+                headerLogo.className = 'fa-solid fa-lungs-virus';
+            }
+
+            lungIcon.className = `fa-solid fa-lungs text-5xl transition-all duration-300 ${textClass}`;
+
+            healthWarningCard.innerHTML = warningText;
+
+            riskDesc.innerText = aqi <= 35 ? '員工呼吸道功能保留率優良' : (aqi <= 100 ? '輕微呼吸道敏感不適' : '氣喘及 COPD 誘發風險顯著');
+            riskDesc.className = `text-[10px] ${textClass} mt-1`;
+
+            guideItem1.innerHTML = guide1Text;
+            guideAction.innerHTML = guide2Text;
+
+            // 動態更新實景粒子
+            updateParticles(rate);
+        }
+
+        // 肺功能測試吹氣模擬動畫
+        function runLungTest() {
+            if (isTestingLung) return;
+            isTestingLung = true;
+            btnPft.disabled = true;
+            btnPft.className = "bg-slate-700 text-slate-400 font-bold py-2.5 rounded-xl text-xs md:text-sm cursor-not-allowed text-center";
+            
+            pftResultText.innerHTML = `<span class="text-h2blue animate-pulse"><i class="fa-solid fa-arrows-spin fa-spin mr-1.5"></i> 請朝測試孔深吸氣，並用力呼氣...</span>`;
+            lungIcon.classList.add('lung-active');
+
+            let progress = 0;
+            pftBar.style.width = '0%';
+            pftPercent.innerText = '0%';
+            pftPercent.className = 'font-mono text-h2blue';
+            pefStatusVal.innerText = '測試中...';
+            pefStatusVal.className = 'font-bold text-h2blue';
+
+            const interval = setInterval(() => {
+                progress += 4;
+                if (progress <= 100) {
+                    pftBar.style.width = `${progress}%`;
+                    pftPercent.innerText = `${progress}%`;
+                } else {
+                    clearInterval(interval);
+                    finishLungTest();
+                }
+            }, 80);
+        }
+
+        // 肺功能測試結果判定（依當前滑桿污染值而定）
+        function finishLungTest() {
+            isTestingLung = false;
+            lungIcon.classList.remove('lung-active');
+            btnPft.disabled = false;
+            btnPft.className = "bg-gradient-to-r from-alertred to-alertorange hover:from-h2blue hover:to-h2green text-slate-100 font-bold py-2.5 rounded-xl text-xs md:text-sm tracking-wider flex items-center justify-center space-x-2 shadow-md transition-all duration-300";
+
+            const rate = parseInt(slider.value);
+            
+            // 肺功能結果公式模型：替代率越高，指標越優良
+            let pefResult = parseFloat((72 + (24 * (rate / 100))).toFixed(0)); // 72% ➔ 96%
+            pefStatusVal.innerText = `${pefResult}% 預期值`;
+
+            if (rate >= 80) {
+                pftPercent.className = 'font-mono text-h2green font-bold';
+                pefStatusVal.className = 'font-bold text-h2green';
+                pftResultText.innerHTML = `<span class="text-h2green font-bold"><i class="fa-solid fa-circle-check mr-1.5"></i> 篩檢結果：員工肺功能良好 (FEV1/FVC: 96%)，呼吸道暢通！</span>`;
+            } else if (rate >= 40) {
+                pftPercent.className = 'font-mono text-h2blue font-bold';
+                pefStatusVal.className = 'font-bold text-h2blue';
+                pftResultText.innerHTML = `<span class="text-h2blue font-bold"><i class="fa-solid fa-circle-info mr-1.5"></i> 篩檢正常：員工呼氣流速正常 (85%)，碼頭輕微尾氣危害。</span>`;
+            } else {
+                pftPercent.className = 'font-mono text-alertred font-bold';
+                pefStatusVal.className = 'font-bold text-alertred animate-pulse';
+                pftResultText.innerHTML = `<span class="text-alertred font-bold"><i class="fa-solid fa-circle-exclamation mr-1.5"></i> 篩檢警報：夜班員工 PEF 下降 (72%)，氣道受廢氣DEP刺激發炎！</span>`;
+            }
+        }
+
+        // 初始化 Chart.js 圖表
+        function initChart() {
+            const ctx = document.getElementById('lungChart').getContext('2d');
+            
+            const data = {
+                labels: ['第0年', '第5年', '第10年', '第15年', '第20年'],
+                datasets: [
+                    {
+                        label: '傳統柴油碼頭 (高污染暴露)',
+                        data: [100, 88, 76, 62, 48],
+                        borderColor: '#FF1744',
+                        backgroundColor: 'rgba(255, 23, 68, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointBackgroundColor: '#FF1744'
+                    },
+                    {
+                        label: '50% 混用車隊情境',
+                        data: [100, 94, 85, 78, 70],
+                        borderColor: '#FF9100',
+                        backgroundColor: 'rgba(255, 145, 0, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointBackgroundColor: '#FF9100',
+                        borderDash: [5, 5]
+                    },
+                    {
+                        label: '全氫能清潔職場 (本案企劃)',
+                        data: [100, 98, 97, 96, 95], // 正常年老化曲線
+                        borderColor: '#00E676',
+                        backgroundColor: 'rgba(0, 230, 118, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        pointBackgroundColor: '#00E676'
+                    }
+                ]
+            };
+
+            const config = {
+                type: 'line',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                boxWidth: 12,
+                                color: '#94A3B8',
+                                font: {
+                                    size: 10,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: FEV1 保留率 ${context.parsed.y}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 40,
+                            max: 100,
+                            grid: {
+                                color: '#1F2D4D'
+                            },
+                            ticks: {
+                                color: '#94A3B8',
+                                font: {
+                                    size: 9
+                                },
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'FEV1 功能保留百分比',
+                                color: '#94A3B8',
+                                font: {
+                                    size: 9
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: '#1F2D4D'
+                            },
+                            ticks: {
+                                color: '#94A3B8',
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            lungChartInstance = new Chart(ctx, config);
+        }
+
+        // 監聽滑桿變更事件
+        slider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            updateDashboard(val);
+        });
+
+        // 頁面載入完成後執行
+        window.onload = function() {
+            initChart();
+            updateDashboard(0); // 預設柴油高污染狀態
+        }
+    </script>
+</body>
+</html>
